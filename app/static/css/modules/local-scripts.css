@@ -15,101 +15,177 @@
     padding-bottom: 10px;
 }
 
-.local-scripts-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+.file-manager-container {
+    display: flex;
+    gap: 20px;
+    height: 600px;
+}
+
+.file-tree-container {
+    flex: 1;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    overflow-y: auto;
+    min-width: 300px;
+    background-color: #f8f9fa;
+}
+
+.file-tree-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.file-tree-header h3 {
+    margin: 0;
+    color: #333;
+}
+
+.file-content-container {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #ddd;
     border-radius: 5px;
     overflow: hidden;
 }
 
-.local-scripts-table th,
-.local-scripts-table td {
-    padding: 12px 15px;
-    text-align: left;
-    border-bottom: 1px solid #eee;
-}
-
-.local-scripts-table th {
-    background-color: #f8f9fa;
-    font-weight: 600;
-    color: #555;
-    text-transform: uppercase;
-    font-size: 13px;
-    letter-spacing: 0.5px;
-}
-
-.local-scripts-table tbody tr:hover {
-    background-color: #f8f9fa;
-}
-
-.local-scripts-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.script-path {
-    font-family: 'Courier New', monospace;
-    font-size: 13px;
-    color: #666;
-}
-
-.pagination-container {
+.file-content-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 20px;
+    padding: 10px 15px;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #ddd;
 }
 
-.pagination-info {
-    font-size: 14px;
-    color: #666;
-}
-
-.pagination-controls {
-    display: flex;
-    gap: 5px;
-}
-
-.log-section {
-    margin-top: 30px;
-    padding: 20px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    background-color: #fff;
-}
-
-.log-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
-
-.log-title {
-    font-size: 18px;
-    font-weight: bold;
+.file-content-header h3 {
+    margin: 0;
     color: #333;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.log-container {
-    background-color: #000;
-    color: #00ff00;
-    border: 1px solid #ddd;
-    padding: 15px;
-    border-radius: 5px;
-    max-height: 400px;
-    overflow-y: auto;
-    font-family: 'Courier New', monospace;
-    white-space: pre-wrap;
-    margin-bottom: 15px;
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.log-actions {
+.file-actions {
     display: flex;
     gap: 10px;
+}
+
+.file-tree {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+}
+
+.file-item {
+    padding: 5px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    border-radius: 3px;
+    transition: background-color 0.2s;
+}
+
+.file-item:hover {
+    background-color: #e9ecef;
+}
+
+.file-item.folder {
+    font-weight: bold;
+}
+
+.file-toggle {
+    width: 16px;
+    text-align: center;
+    margin-right: 5px;
+    font-size: 12px;
+    color: #666;
+}
+
+.file-indent {
+    flex-shrink: 0;
+}
+
+.file-icon {
+    margin-right: 8px;
+    width: 16px;
+    text-align: center;
+}
+
+.file-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-children {
+    margin-left: 20px;
+}
+
+.editor-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.CodeMirror {
+    flex: 1;
+    height: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+}
+
+.CodeMirror-scroll {
+    overflow: auto;
+}
+
+/* 语法高亮样式 */
+.code-keyword {
+    color: #d73a49;
+    font-weight: bold;
+}
+
+.code-function {
+    color: #6f42c1;
+}
+
+.code-string {
+    color: #032f62;
+}
+
+.code-comment {
+    color: #6a737d;
+    font-style: italic;
+}
+
+.code-number {
+    color: #005cc5;
+}
+
+.code-operator {
+    color: #d73a49;
+}
+
+.code-builtin {
+    color: #e36209;
+}
+
+.btn-save {
+    background-color: #28a745;
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btn-save:hover {
+    background-color: #218838;
 }
 
 .refresh-btn {
@@ -126,20 +202,17 @@
     background-color: #5a6268;
 }
 
-.auto-scroll-btn {
-    background-color: #17a2b8;
-    color: white;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
+.loading, .error-message, .empty-message {
+    padding: 20px;
+    text-align: center;
+    color: #666;
+    font-style: italic;
 }
 
-.auto-scroll-btn.active {
-    background-color: #007bff;
+.error-message {
+    color: #dc3545;
 }
 
-.auto-scroll-btn:hover {
-    opacity: 0.9;
+.loading {
+    color: #007bff;
 }

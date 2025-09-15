@@ -9,7 +9,15 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 def create_app():
-    app = Flask(__name__)
+    # Get the directory of this script
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    TEMPLATE_DIR = os.path.join(BASE_DIR, 'app', 'templates')
+    STATIC_DIR = os.path.join(BASE_DIR, 'app', 'static')
+    
+    app = Flask(__name__, 
+                template_folder=TEMPLATE_DIR,
+                static_folder=STATIC_DIR,
+                static_url_path='/static')
     sock = Sock(app)
     
     # Generate a random secret key for sessions
@@ -21,43 +29,37 @@ def create_app():
     if cli:
         cli.show_server_banner = lambda *x: None
 
-    # Get the directory of this script
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    TEMPLATE_DIR = os.path.join(BASE_DIR, 'app', 'templates')
-    LOGS_DIR = os.path.join(BASE_DIR, 'script_logs')
-    SSH_CONFIG_FILE = os.path.join(BASE_DIR, 'ssh_config.json')
-    MONITOR_CONFIG_FILE = os.path.join(BASE_DIR, 'monitor_config.json')
-    
     # Store paths in app config
     app.config['BASE_DIR'] = BASE_DIR
     app.config['TEMPLATE_DIR'] = TEMPLATE_DIR
-    app.config['LOGS_DIR'] = LOGS_DIR
-    app.config['SSH_CONFIG_FILE'] = SSH_CONFIG_FILE
-    app.config['MONITOR_CONFIG_FILE'] = MONITOR_CONFIG_FILE
+    app.config['STATIC_DIR'] = STATIC_DIR
+    app.config['LOGS_DIR'] = os.path.join(BASE_DIR, 'script_logs')
+    app.config['SSH_CONFIG_FILE'] = os.path.join(BASE_DIR, 'ssh_config.json')
+    app.config['MONITOR_CONFIG_FILE'] = os.path.join(BASE_DIR, 'monitor_config.json')
 
     # Ensure templates and logs directories exist
     if not os.path.exists(TEMPLATE_DIR):
         os.makedirs(TEMPLATE_DIR)
         
-    if not os.path.exists(LOGS_DIR):
-        os.makedirs(LOGS_DIR)
+    if not os.path.exists(app.config['LOGS_DIR']):
+        os.makedirs(app.config['LOGS_DIR'])
 
     # Create default SSH config file if it doesn't exist
-    if not os.path.exists(SSH_CONFIG_FILE):
+    if not os.path.exists(app.config['SSH_CONFIG_FILE']):
         default_config = {
             "connections": []
         }
-        with open(SSH_CONFIG_FILE, 'w') as f:
+        with open(app.config['SSH_CONFIG_FILE'], 'w') as f:
             import json
             json.dump(default_config, f, indent=2)
 
     # Create default monitor config file if it doesn't exist
-    if not os.path.exists(MONITOR_CONFIG_FILE):
+    if not os.path.exists(app.config['MONITOR_CONFIG_FILE']):
         default_config = {
             "monitor_paths": ["."],
             "exclude_patterns": ["monitor.py"]
         }
-        with open(MONITOR_CONFIG_FILE, 'w') as f:
+        with open(app.config['MONITOR_CONFIG_FILE'], 'w') as f:
             import json
             json.dump(default_config, f, indent=2)
     
@@ -101,6 +103,13 @@ def create_app():
     def index():
         from flask import render_template
         return render_template('index.html')
+    
+    # Explicitly handle favicon.ico
+    @app.route('/favicon.ico')
+    def favicon():
+        from flask import send_from_directory
+        return send_from_directory(os.path.join(app.root_path, 'static'),
+                                   'favicon.ico', mimetype='image/vnd.microsoft.icon')
     
     # Add app reference to request context
     @app.before_request

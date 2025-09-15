@@ -60,6 +60,8 @@ class SystemInfoModule {
                                 `;
                                 cpuProcessesBody.appendChild(row);
                             });
+                        } else {
+                            cpuProcessesBody.innerHTML = '<tr><td colspan="4">暂无进程信息</td></tr>';
                         }
                     }
 
@@ -78,6 +80,8 @@ class SystemInfoModule {
                                 `;
                                 memoryProcessesBody.appendChild(row);
                             });
+                        } else {
+                            memoryProcessesBody.innerHTML = '<tr><td colspan="4">暂无进程信息</td></tr>';
                         }
                     }
 
@@ -104,6 +108,7 @@ class SystemInfoModule {
                                         <div class="disk-progress-bar">
                                             <div class="disk-progress-fill" style="width: ${percent}%"></div>
                                         </div>
+                                        <div class="disk-progress-text">${percent}%</div>
                                     </div>
                                 `;
                                 diskInfoContainer.appendChild(diskItem);

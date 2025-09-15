@@ -1,52 +1,31 @@
 """
-System API
-Provides endpoints for retrieving system information
+System API Module
+Provides endpoints for getting local system information
 """
 
 import psutil
-from flask import Blueprint, jsonify, request, session
-from app import create_app
+import os
+from flask import Blueprint, jsonify
 
 system_bp = Blueprint('system', __name__)
 
-
 @system_bp.route('/api/system/info')
-def get_system_info():
-    """获取系统信息"""
-    # 检查是否需要认证
-    app, _ = create_app()
-    if hasattr(app, 'auth_manager'):
-        from flask import session
-        if 'username' not in session:
-            return jsonify({'error': '未认证'}), 401
+def system_info():
+    """
+    Get local system information including CPU, memory, and disk usage
     
+    Returns:
+        JSON: System information with CPU, memory, disk, and top processes
+    """
     try:
-        # CPU信息
+        # Get CPU information
         cpu_percent = psutil.cpu_percent(interval=1)
         cpu_count = psutil.cpu_count()
         
-        # 内存信息
+        # Get memory information
         memory = psutil.virtual_memory()
         
-        # 磁盘信息 (所有分区)
-        disk_partitions = psutil.disk_partitions()
-        disks = []
-        for partition in disk_partitions:
-            try:
-                usage = psutil.disk_usage(partition.mountpoint)
-                disks.append({
-                    'device': partition.device,
-                    'mountpoint': partition.mountpoint,
-                    'total': usage.total,
-                    'used': usage.used,
-                    'free': usage.free,
-                    'percent': (usage.used / usage.total) * 100 if usage.total > 0 else 0
-                })
-            except PermissionError:
-                # 某些分区可能没有访问权限，跳过
-                continue
-        
-        # 获取CPU和内存占用最高的5个进程
+        # Get top processes by CPU and memory usage
         processes = []
         for proc in psutil.process_iter(['pid', 'name', 'cpu_percent', 'memory_percent']):
             try:
@@ -54,13 +33,38 @@ def get_system_info():
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 pass
         
-        # 按CPU使用率排序，取前5
-        top_cpu_processes = sorted(processes, key=lambda x: x['cpu_percent'] if x['cpu_percent'] is not None else 0, reverse=True)[:5]
+        # Sort by CPU usage (descending)
+        top_cpu_processes = sorted(processes, key=lambda x: x['cpu_percent'] or 0, reverse=True)[:5]
         
-        # 按内存使用率排序，取前5
-        top_memory_processes = sorted(processes, key=lambda x: x['memory_percent'] if x['memory_percent'] is not None else 0, reverse=True)[:5]
+        # Sort by memory usage (descending)
+        top_memory_processes = sorted(processes, key=lambda x: x['memory_percent'] or 0, reverse=True)[:5]
+        
+        # Get disk information
+        disks = []
+        for partition in psutil.disk_partitions():
+            # 跳过一些特殊的文件系统类型，特别是在WSL环境中
+            if partition.fstype in ['tmpfs', 'rootfs', 'selinuxfs', 'autofs', 'rpc_pipefs', 
+                                   'rpc_pipefs', 'none', 'devpts', 'sysfs', 'debugfs', 'lo']:
+                continue
+                
+            try:
+                usage = psutil.disk_usage(partition.mountpoint)
+                # 只有当磁盘使用量大于0时才添加
+                if usage.total > 0:
+                    disks.append({
+                        'device': partition.device,
+                        'mountpoint': partition.mountpoint,
+                        'total': usage.total,
+                        'used': usage.used,
+                        'free': usage.free,
+                        'percent': (usage.used / usage.total) * 100 if usage.total > 0 else 0
+                    })
+            except (PermissionError, OSError):
+                # Skip partitions that can't be accessed
+                continue
         
         return jsonify({
+            'success': True,
             'cpu': {
                 'percent': cpu_percent,
                 'count': cpu_count
@@ -69,6 +73,7 @@ def get_system_info():
                 'total': memory.total,
                 'available': memory.available,
                 'used': memory.used,
+                'free': memory.free,
                 'percent': memory.percent
             },
             'disks': disks,
@@ -78,4 +83,4 @@ def get_system_info():
             }
         })
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'success': False, 'error': str(e)}), 500

@@ -132,6 +132,167 @@ class CoreModule {
 // 创建核心模块实例
 const coreModule = new CoreModule();
 
+// 全局变量
+let currentLogPid = null;
+let eventSource = null;
+let sshConnections = {};
+let currentConsoleConnId = null;
+let consoleWebSocket = null;
+let debugMode = false;
+let autoRefreshSystemInfoInterval = null;
+let allScripts = [];
+let currentPage = 1;
+const scriptsPerPage = 10;
+let isSystemInfoCollapsed = false;
+
+// DOM加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM内容加载完成，开始初始化模块...');
+    
+    // 初始化系统信息模块
+    if (typeof systemInfoModule !== 'undefined') {
+        console.log('初始化系统信息模块');
+        systemInfoModule.init();
+    }
+    
+    // 初始化进程管理模块
+    if (typeof processManagerModule !== 'undefined') {
+        console.log('初始化进程管理模块');
+        processManagerModule.init();
+    }
+    
+    // 初始化文件管理模块（原脚本管理模块）
+    if (typeof fileManagerModule !== 'undefined') {
+        console.log('初始化文件管理模块');
+        fileManagerModule.init();
+    }
+    
+    // 初始化配置管理模块
+    if (typeof configManagerModule !== 'undefined') {
+        console.log('初始化配置管理模块');
+        configManagerModule.init();
+    }
+    
+    // 初始化SSH管理模块
+    if (typeof sshManagerModule !== 'undefined') {
+        console.log('初始化SSH管理模块');
+        sshManagerModule.init();
+    }
+    
+    // 绑定核心事件监听器
+    console.log('绑定核心事件监听器');
+    bindCoreEventListeners();
+});
+
+// 绑定核心事件监听器
+function bindCoreEventListeners() {
+    console.log('绑定Tab切换事件');
+    
+    // Tab切换事件
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            const tabName = this.getAttribute('data-tab');
+            console.log('切换到标签页:', tabName);
+            switchTab(tabName);
+        });
+    });
+    
+    // 修改密码按钮事件
+    const changePasswordBtn = document.getElementById('changePasswordBtn');
+    if (changePasswordBtn) {
+        changePasswordBtn.addEventListener('click', function() {
+            // 显示修改密码对话框的逻辑应该在配置管理模块中实现
+            if (typeof configManagerModule !== 'undefined') {
+                configManagerModule.showChangePasswordDialog();
+            }
+        });
+    }
+}
+
+// Tab切换功能
+function switchTab(tabName) {
+    console.log('执行标签页切换:', tabName);
+    
+    // 隐藏所有tab内容
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    // 移除所有tab的active类
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // 显示选中的tab内容
+    const targetTab = document.getElementById(tabName + '-tab');
+    if (targetTab) {
+        targetTab.classList.add('active');
+        
+        // 如果是本地脚本管理tab且文件管理模块存在，加载文件列表
+        if (tabName === 'local' && typeof fileManagerModule !== 'undefined') {
+            console.log('切换到本地脚本管理标签页，加载文件列表');
+            setTimeout(() => {
+                fileManagerModule.loadFileList();
+            }, 100);
+        }
+    }
+    
+    // 为选中的tab添加active类
+    const activeTab = document.querySelector(`.tab[data-tab="${tabName}"]`);
+    if (activeTab) {
+        activeTab.classList.add('active');
+    }
+}
+
+// 显示通知消息
+function showNotification(message, type = 'info') {
+    // 移除已存在的通知
+    const existingNotification = document.querySelector('.notification');
+    if (existingNotification) {
+        existingNotification.remove();
+    }
+    
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.textContent = message;
+    
+    // 插入到container的顶部
+    const container = document.querySelector('.container');
+    if (container) {
+        container.insertBefore(notification, container.firstChild);
+    }
+    
+    // 3秒后自动移除通知
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 3000);
+}
+
+// 切换系统信息自动刷新
+function toggleAutoRefreshSystemInfo() {
+    const button = document.getElementById('autoRefreshSystemInfo');
+    if (autoRefreshSystemInfoInterval) {
+        clearInterval(autoRefreshSystemInfoInterval);
+        autoRefreshSystemInfoInterval = null;
+        if (button) {
+            button.classList.remove('active');
+            button.textContent = '自动刷新';
+        }
+    } else {
+        autoRefreshSystemInfoInterval = setInterval(() => {
+            if (typeof systemInfoModule !== 'undefined') {
+                systemInfoModule.getSystemInfo();
+            }
+        }, 5000);
+        if (button) {
+            button.classList.add('active');
+            button.textContent = '停止刷新';
+        }
+    }
+}
+
 // 全局通知函数
 function showNotification(message, type) {
     coreModule.showNotification(message, type);
